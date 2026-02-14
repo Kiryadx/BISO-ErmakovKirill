@@ -1,93 +1,209 @@
-# practice0
+# Отчет по практической работе
+## «Основы Git и визуализация кода на Go с помощью PlantUML»
 
+**Студент:** Ермаков Кирилл
+**Группа:** БИСО-03-23
+**Дата:** 14.02.2026
 
+### 1. Используемые технологии
+- **Git** — система контроля версий.
+- **GitLab** — удаленный репозиторий.
+- **PlantUML** — инструмент для создания UML-диаграмм.
+- **Go** — язык программирования.
 
-## Getting started
+### 2. Выполненные задания
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+#### Этап 1: Создание Git-репозитория
+Были выполнены следующие команды:
+*   `git clone` — клонирование репозитория.
+*   `git add .` — добавление файлов в staging area.
+*   `git commit -m "Initial commit"` — создание первого коммита.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+#### Этап 2: PlantUML и код на Go
+Разработана диаграмма классов, описывающая паттерн "Стратегия" (или "Инъекция зависимости") для отправки уведомлений.
 
-## Add your files
+### 3. Ответы на контрольные вопросы
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+#### 1. Для чего нужна команда `git init, git clone`?
 
+##### `git init`
+
+Команда `git init` создаёт новый Git-репозиторий в текущей папке.
+
+После её выполнения:
+- создаётся скрытая папка `.git`
+- Git начинает отслеживать изменения файлов
+- появляется возможность делать коммиты
+
+Эта команда используется, когда мы начинаем новый проект с нуля и хотим подключить систему контроля версий.
+
+---
+##### `git clone`
+
+Команда `git clone` копирует существующий удалённый репозиторий (например, с GitLab или GitHub) на компьютер.
+
+После выполнения:
+- создаётся новая папка проекта
+- скачиваются все файлы
+- копируется вся история коммитов
+- автоматически настраивается связь с удалённым репозиторием (`origin`)
+
+Разница:
+- `git init` — создаёт новый репозиторий
+- `git clone` — скачивает уже существующий
+
+#### 2. Что такое "коммит"?
+
+Коммит — это сохранённый снимок состояния проекта в определённый момент времени.
+
+В коммит входит:
+- изменения файлов
+- имя и email автора
+- дата и время создания
+- сообщение коммита
+- уникальный идентификатор (хеш)
+
+Коммит позволяет:
+- сохранять историю изменений
+- откатываться к предыдущим версиям
+- видеть, кто и какие изменения внёс
+
+#### 3. Чем отличаются файлы `.puml` от `.png` в контексте вашей работы?
+
+##### `.puml`
+
+Файл `.puml` — это исходный текст диаграммы (PlantUML).  
+Он содержит описание структуры диаграммы в текстовом виде.
+
+Преимущества:
+- легко редактируется
+- занимает мало места
+- изменения удобно отслеживаются в Git
+- изображение можно пересоздать в любой момент
+
+---
+##### `.png`
+
+Файл `.png` — это готовое изображение диаграммы.
+
+Недостатки:
+- не редактируется напрямую
+- Git не может показать различия внутри изображения
+- занимает больше места
+
+#### 4. Объясните, как в коде Go реализуется связь "класс User использует интерфейс Notifier", показанная на диаграмме.
+
+В данном коде связь реализована через механизм интерфейсов и внедрение зависимости (Dependency Injection).
+##### 1. Интерфейс Notifier
+
+Интерфейс объявлен в начале программы:
+
+```go
+type Notifier interface {
+
+    Send(message string) error
+
+}
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/biso-ermakovkirill/practice0.git
-git branch -M main
-git push -uf origin main
+Он определяет: любой тип, который реализует метод `Send(string) error`, автоматически считается реализацией интерфейса `Notifier`.
+
+Интерфейс описывает поведение, но не содержит конкретной логики отправки.
+##### 2. Реализации интерфейса
+
+В коде есть две структуры, которые реализуют интерфейс `Notifier`.
+###### EmailNotifier
+
+```go
+type EmailNotifier struct {
+	smtpHost string
+	smtpPort int
+}
+
+func (e EmailNotifier) Send(message string) error {
+	fmt.Printf("Sending email via %s:%d: %s\n", e.smtpHost, e.smtpPort, message)
+	return nil
+}
+```
+###### SmsNotifier
+
+```go
+type SmsNotifier struct {
+	apiKey      string
+	phoneNumber string
+}
+
+func (s SmsNotifier) Send(message string) error {
+	fmt.Printf("Sending SMS to %s using API key %s: %s\n", s.phoneNumber, s.apiKey, message)
+	return nil
+}
 ```
 
-## Integrate with your tools
+Обе структуры реализуют метод `Send`, поэтому автоматически удовлетворяют интерфейсу `Notifier`.
 
-* [Set up project integrations](https://gitlab.com/biso-ermakovkirill/practice0/-/settings/integrations)
+---
+##### 3. Связь в структуре User
 
-## Collaborate with your team
+Структура пользователя объявлена так:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```go
+type UserErmakovKirill struct {
+	name     string
+	email    string
+	notifier Notifier
+}
+```
 
-## Test and Deploy
+Поле `notifier` имеет тип `Notifier`, а не конкретную реализацию.  
+Это означает, что пользователь зависит от абстракции, а не от конкретного способа отправки уведомлений.
 
-Use the built-in continuous integration in GitLab.
+---
+##### 4. Инъекция зависимости
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+Передача конкретной реализации происходит в конструкторе:
 
-***
+```go
+func NewUser(name string, email string, notifier Notifier) *UserErmakovKirill {
+	return &UserErmakovKirill{
+		name:     name,
+		email:    email,
+		notifier: notifier,
+	}
+}
+```
 
-# Editing this README
+В функции `main()` создаются разные реализации:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```go
+emailNoti := EmailNotifier{smtpHost: "smtp.gmail.com", smtpPort: 587}
+smsNoti := SmsNotifier{apiKey: "12345", phoneNumber: "+79991112233"}
 
-## Suggestions for a good README
+user1 := NewUser("Alice", "alice@example.com", emailNoti)
+user2 := NewUser("Bob", "bob@example.com", smsNoti)
+user3 := NewUser("Ermakov_Kirill", "ermakovkirill@example.com", smsNoti)
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Таким образом, при создании пользователя ему передаётся конкретный способ уведомления.
 
-## Name
-Choose a self-explaining name for your project.
+---
+##### 5. Использование интерфейса
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Метод отправки уведомления:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```go
+func (u UserErmakovKirill) Notify(message string) error {
+	fmt.Printf("User %s (%s) received a notification: ", u.name, u.email)
+	return u.notifier.Send(message)
+}
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Здесь вызывается `u.notifier.Send(message)`, но код не знает, будет ли это email или SMS.  
+Он работает через интерфейс.
+##### Преимущества такого подхода
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+1. Гибкость — можно легко заменить способ уведомления.
+2. Расширяемость — можно добавить новый тип (например, PushNotifier) без изменения кода пользователя.
+3. Снижение связности — `UserErmakovKirill` не зависит от конкретных реализаций.
+4. Удобство тестирования — можно передать mock-реализацию.
+5. Соответствие принципу Dependency Inversion (SOLID).
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Таким образом, связь "User использует интерфейс Notifier" реализована через поле типа интерфейса и передачу конкретной реализации при создании объекта.
