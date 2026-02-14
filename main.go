@@ -34,15 +34,15 @@ func (s SmsNotifier) Send(message string) error {
 }
 
 // User представляет пользователя, который может получать уведомления.
-type User struct {
+type UserErmakovKirill struct {
 	name     string
 	email    string
 	notifier Notifier // Зависимость от интерфейса (инъекция зависимости)
 }
 
 // NewUser создает нового пользователя с заданным способом уведомления.
-func NewUser(name string, email string, notifier Notifier) *User {
-	return &User{
+func NewUser(name string, email string, notifier Notifier) *UserErmakovKirill {
+	return &UserErmakovKirill{
 		name:     name,
 		email:    email,
 		notifier: notifier,
@@ -50,7 +50,7 @@ func NewUser(name string, email string, notifier Notifier) *User {
 }
 
 // Notify отправляет пользователю уведомление через его notifier.
-func (u User) Notify(message string) error {
+func (u UserErmakovKirill) Notify(message string) error {
 	fmt.Printf("User %s (%s) received a notification: ", u.name, u.email)
 	return u.notifier.Send(message)
 }
@@ -63,8 +63,10 @@ func main() {
 	// Создаем пользователей с разными способами уведомления
 	user1 := NewUser("Alice", "alice@example.com", emailNoti)
 	user2 := NewUser("Bob", "bob@example.com", smsNoti)
+	user3 := NewUser("Ermakov_Kirill", "ermakovkirill@example.com", smsNoti)
 
 	// Отправляем уведомления
 	user1.Notify("Hello, Alice!")
 	user2.Notify("Hello, Bob!")
+	user3.Notify("Hello, Ermakov Kirill!")
 }
