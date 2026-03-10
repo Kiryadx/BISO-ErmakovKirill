@@ -1,0 +1,118 @@
+@startuml component
+title Диаграмма компонентов Task Tracker
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FAFAFA
+
+' Определение цветов для слоев
+skinparam component {
+  BackgroundColor #E1F5FE  ' Frontend
+  BorderColor #01579B
+}
+
+skinparam database {
+  BackgroundColor #FFF9C4  ' Database
+  BorderColor #F57F17
+}
+
+skinparam node {
+  BackgroundColor #F5F5F5  ' External
+  BorderColor #616161
+}
+
+' Клиентская часть (Frontend)
+package "Клиентское приложение" <<frontend>> {
+  [Single Page Application] as SPA <<react>>
+  [Менеджер состояний] as State <<redux>>
+  [HTTP-клиент] as HttpClient <<axios>>
+  
+  SPA --> State : управляет
+  SPA --> HttpClient : отправляет запросы
+}
+
+' Серверная часть (Backend)
+package "API Gateway" <<backend>> {
+  [HTTP-роутер] as Router <<gorilla/mux>>
+  [Middleware] as Middleware <<auth/logger>>
+  
+  note right of Middleware
+    Проверка JWT-токенов
+    Логирование запросов
+    CORS-обработка
+  end note
+}
+
+package "Сервисы" <<backend>> {
+  [Auth Service] as AuthService <<jwt>>
+  [Task Service] as TaskService <<business>>
+  [User Service] as UserService <<business>>
+  [Project Service] as ProjectService <<business>>
+  [Notification Service] as NotifyService <<websocket>>
+  
+  AuthService -[#blue]-> TaskService : аутентификация
+  AuthService -[#blue]-> UserService : аутентификация
+  AuthService -[#blue]-> ProjectService : аутентификация
+}
+
+package "Хранилища данных" <<storage>> {
+  [User Repository] as UserRepo <<repository>>
+  [Task Repository] as TaskRepo <<repository>>
+  [Project Repository] as ProjectRepo <<repository>>
+  [Notification Repository] as NotifyRepo <<repository>>
+}
+
+' Базы данных
+database "PostgreSQL" as Postgres {
+  [Пользователи] as UsersTable
+  [Проекты] as ProjectsTable
+  [Задачи] as TasksTable
+  [Комментарии] as CommentsTable
+}
+
+database "Redis" as Redis <<cache>> {
+  [Сессии] as Sessions
+  [Очереди уведомлений] as NotifyQueue
+}
+
+' Внешние сервисы
+node "Внешние сервисы" {
+  [Email Gateway] as Email <<SMTP>>
+  [Telegram Bot] as Telegram <<API>>
+}
+
+' Связи между компонентами
+SPL --> Router : "HTTP/REST (JSON)"
+HttpClient --> Router
+
+Router --> Middleware : запросы
+Middleware --> AuthService : аутентификация
+
+AuthService --> UserService : получение данных
+UserService --> UserRepo : CRUD операции
+UserRepo --> UsersTable : SQL
+
+TaskService --> TaskRepo : CRUD операции
+TaskRepo --> TasksTable : SQL
+TaskService --> ProjectService : проверка проекта
+TaskService --> NotifyService : уведомления
+
+ProjectService --> ProjectRepo : CRUD операции
+ProjectRepo --> ProjectsTable : SQL
+
+NotifyService --> NotifyRepo : сохранение
+NotifyRepo --> NotifyQueue : очередь
+NotifyService --> Email : SMTP
+NotifyService --> Telegram : Bot API
+
+' Интерфейсы взаимодействия
+interface "REST API" as REST
+interface "WebSocket" as WS
+interface "SMTP" as SMTP
+interface "Telegram API" as TGAPI
+
+Router -u-> REST
+NotifyService -u-> WS
+Email -u-> SMTP
+Telegram -u-> TGAPI
+
+@enduml
