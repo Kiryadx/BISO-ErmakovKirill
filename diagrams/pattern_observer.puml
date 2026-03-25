@@ -1,0 +1,131 @@
+@startuml observer
+title Observer Pattern - Task Tracker Notifications
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+}
+skinparam interface {
+  BackgroundColor #F0F0F0
+  BorderColor #2E7D32
+}
+skinparam abstract {
+  BackgroundColor #FFF9C4
+  BorderColor #F57F17
+}
+
+' Интерфейс наблюдателя
+interface "Observer" as Observer <<interface>> {
+  +Update(event string, data map[string]interface{})
+}
+
+' Интерфейс издателя
+interface "Subject" as Subject <<interface>> {
+  +Subscribe(observer Observer)
+  +Unsubscribe(observer Observer)
+  +Notify(event string, data map[string]interface{})
+}
+
+' Абстрактный класс издателя
+abstract "BaseSubject" as BaseSubject <<abstract>> {
+  #observers: []Observer
+  +Subscribe(observer Observer)
+  +Unsubscribe(observer Observer)
+  +Notify(event string, data map[string]interface{})
+  -triggerEvent(event string, data map[string]interface{}) {abstract}
+}
+
+' Конкретный издатель - Задача
+class "Task" as TaskSubject <<struct>> {
+  -id: int
+  -title: string
+  -status: TaskStatus
+  -assigneeID: int
+  +Subscribe(observer Observer)
+  +Unsubscribe(observer Observer)
+  +Notify(event string, data map[string]interface{})
+  +SetStatus(status TaskStatus)
+  +SetAssignee(userID int)
+  +AddComment(comment string)
+  -triggerEvent(event string, data map[string]interface{})
+}
+
+' Конкретные наблюдатели
+class "EmailNotifier" as EmailNotifier <<struct>> {
+  -smtpHost: string
+  -smtpPort: int
+  -fromEmail: string
+  +Update(event string, data map[string]interface{})
+  -sendEmail(to string, subject string, body string) error
+}
+
+class "TelegramNotifier" as TelegramNotifier <<struct>> {
+  -botToken: string
+  -apiURL: string
+  +Update(event string, data map[string]interface{})
+  -sendTelegram(chatID string, message string) error
+}
+
+class "WebSocketNotifier" as WebSocketNotifier <<struct>> {
+  -connectionPool: map[string]connection
+  +Update(event string, data map[string]interface{})
+  -broadcast(message []byte)
+  -sendToUser(userID int, message []byte)
+}
+
+class "SMSNotifier" as SMSNotifier <<struct>> {
+  -apiKey: string
+  -apiSecret: string
+  +Update(event string, data map[string]interface{})
+  -sendSMS(phone string, message string) error
+}
+
+' Singleton для менеджера уведомлений
+class "NotificationManager" as NotificationManager <<singleton>> {
+  -instance: NotificationManager
+  -observers: []Observer
+  -subscriptionMap: map[int][]Observer
+  -mutex: sync.Mutex
+  -once: sync.Once
+  +GetInstance(): NotificationManager
+  +SubscribeToTask(taskID int, observer Observer)
+  +UnsubscribeFromTask(taskID int, observer Observer)
+  +NotifyTask(taskID int, event string, data map[string]interface{})
+}
+
+' Перечисления
+enum "TaskStatus" as TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+enum "NotificationEvent" as NotificationEvent {
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_ASSIGNED
+  TASK_COMPLETED
+  COMMENT_ADDED
+}
+
+' Отношения с русскими подписями
+Subject <|.. TaskSubject : реализует
+Subject <|.. NotificationManager : реализует
+Observer <|.. EmailNotifier : реализует
+Observer <|.. TelegramNotifier : реализует
+Observer <|.. WebSocketNotifier : реализует
+Observer <|.. SMSNotifier : реализует
+
+BaseSubject <|-- TaskSubject : расширяет
+
+TaskSubject "1" o-- "many" Observer : оповещает
+
+NotificationManager --> TaskSubject : управляет подписками
+NotificationManager --> Observer : управляет
+
+TaskSubject --> TaskStatus : использует
+TaskSubject --> NotificationEvent : генерирует
+
+@enduml
