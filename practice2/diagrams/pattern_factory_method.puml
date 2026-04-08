@@ -1,0 +1,136 @@
+@startuml factory_method
+title Factory Method Pattern - Task Tracker
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #EBF5FB
+  BorderColor #2E75B6
+}
+skinparam interface {
+  BackgroundColor #F0F0F0
+  BorderColor #2E75B6
+}
+skinparam abstract {
+  BackgroundColor #FFF9C4
+  BorderColor #F57F17
+}
+
+' Интерфейс продукта
+interface "Task" as TaskInterface <<interface>> {
+  +GetID(): int
+  +GetTitle(): string
+  +GetDescription(): string
+  +GetStatus(): TaskStatus
+  +SetStatus(status TaskStatus)
+  +GetCreatedAt(): time.Time
+  +GetAssigneeID(): int
+  +SetAssigneeID(userID int)
+  +Validate() error
+}
+
+' Абстрактный класс для продукта
+abstract "BaseTask" as BaseTask <<abstract>> {
+  #id: int
+  #title: string
+  #description: string
+  #status: TaskStatus
+  #createdAt: time.Time
+  #assigneeID: int
+  +GetID(): int
+  +GetTitle(): string
+  +GetDescription(): string
+  +GetStatus(): TaskStatus
+  +SetStatus(status TaskStatus)
+  +GetCreatedAt(): time.Time
+  +GetAssigneeID(): int
+  +SetAssigneeID(userID int)
+  +Validate() error {abstract}
+}
+
+' Конкретные продукты
+class "BugTask" as BugTask <<struct>> {
+  -severity: string
+  -stepsToReproduce: []string
+  -affectedVersion: string
+  +GetSeverity(): string
+  +GetStepsToReproduce(): []string
+  +GetAffectedVersion(): string
+  +Validate() error
+}
+
+class "FeatureTask" as FeatureTask <<struct>> {
+  -estimatedHours: int
+  -requirements: []string
+  -priority: string
+  +GetEstimatedHours(): int
+  +GetRequirements(): []string
+  +GetPriority(): string
+  +Validate() error
+}
+
+class "ResearchTask" as ResearchTask <<struct>> {
+  -hypothesis: string
+  -sources: []string
+  -deadline: time.Time
+  +GetHypothesis(): string
+  +GetSources(): []string
+  +GetDeadline(): time.Time
+  +Validate() error
+}
+
+' Интерфейс фабрики
+interface "TaskFactory" as TaskFactory <<interface>> {
+  +CreateTask(title string, description string, assigneeID int) Task
+  +GetTaskType(): string
+}
+
+' Конкретные фабрики
+class "BugTaskFactory" as BugFactory <<struct>> {
+  -defaultSeverity: string
+  +CreateTask(title string, description string, assigneeID int) Task
+  +GetTaskType(): string
+  +SetDefaultSeverity(severity string)
+}
+
+class "FeatureTaskFactory" as FeatureFactory <<struct>> {
+  -defaultPriority: string
+  +CreateTask(title string, description string, assigneeID int) Task
+  +GetTaskType(): string
+  +SetDefaultPriority(priority string)
+}
+
+class "ResearchTaskFactory" as ResearchFactory <<struct>> {
+  -defaultDeadlineDays: int
+  +CreateTask(title string, description string, assigneeID int) Task
+  +GetTaskType(): string
+  +SetDefaultDeadline(days int)
+}
+
+enum "TaskStatus" as TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+TaskInterface <|.. BugTask : реализует
+TaskInterface <|.. FeatureTask : реализует
+TaskInterface <|.. ResearchTask : реализует
+
+BaseTask <|-- BugTask : встраивание
+BaseTask <|-- FeatureTask : встраивание
+BaseTask <|-- ResearchTask : встраивание
+
+TaskFactory <|.. BugFactory : реализует
+TaskFactory <|.. FeatureFactory : реализует
+TaskFactory <|.. ResearchFactory : реализует
+
+BugFactory ..> BugTask : создаёт
+FeatureFactory ..> FeatureTask : создаёт
+ResearchFactory ..> ResearchTask : создаёт
+
+BugTask --> TaskStatus : использует
+FeatureTask --> TaskStatus : использует
+ResearchTask --> TaskStatus : использует
+
+@enduml
