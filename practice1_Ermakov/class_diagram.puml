@@ -1,0 +1,114 @@
+@startuml class_diagram
+skinparam classAttributeIconSize 0
+
+' Интерфейсы
+interface "Notifier" as Notifier <<interface>> {
++SendNotification(userID int, message string) error
+}
+
+interface "Validator" as Validator <<interface>> {
++Validate() bool
+}
+
+' Базовые структуры
+class "Timestamp" as Timestamp <<struct>> {
++CreatedAt: time.Time
++UpdatedAt: time.Time
+}
+
+class "Entity" as Entity <<struct>> {
++ID: int
+}
+
+' Основные структуры
+class "User" as User <<struct>> {
+-email: string
+-passwordHash: string
+-role: UserRole
++GetRole(): string
++HasPermission(perm Permission) bool
+}
+
+class "Project" as Project <<struct>> {
+-name: string
+-description: string
+-status: ProjectStatus
++AddMember(user User)
++GetMembers(): []User
+}
+
+class "Task" as Task <<struct>> {
+-title: string
+-description: string
+-status: TaskStatus
+-priority: Priority
+-dueDate: time.Time
++ChangeStatus(newStatus TaskStatus)
++AssignTo(user User)
++IsOverdue(): bool
+}
+
+class "Comment" as Comment <<struct>> {
+-content: string
++GetContent(): string
+}
+
+class "ProjectMember" as ProjectMember <<struct>> {
+-roleInProject: string
+-joinedAt: time.Time
+}
+
+' Перечисления (в Go это обычно отдельные типы)
+enum "UserRole" as UserRole {
+ADMIN
+MANAGER
+MEMBER
+GUEST
+}
+
+enum "TaskStatus" as TaskStatus {
+TODO
+IN_PROGRESS
+REVIEW
+DONE
+}
+
+enum "Priority" as Priority {
+LOW
+MEDIUM
+HIGH
+CRITICAL
+}
+
+enum "ProjectStatus" as ProjectStatus {
+ACTIVE
+ARCHIVED
+}
+
+' Отношения
+Entity <|-- User : встраивание 
+Entity <|-- Project : встраивание
+Entity <|-- Task : встраивание
+Entity <|-- Comment : встраивание
+
+Timestamp <|-- User : встраивание
+Timestamp <|-- Project : встраивание
+Timestamp <|-- Task : встраивание
+Timestamp <|-- Comment : встраивание
+
+User "1" -- "many" Task : назначается на
+User "1" -- "many" Comment : пишет
+
+Project "1" *-- "many" Task : содержит
+Project "1" *-- "many" ProjectMember : имеет участников
+ProjectMember -- User : ссылается на
+
+Task "1" *-- "many" Comment : содержит комментарии
+
+' Реализация интерфейсов
+User ..|> Validator : реализует
+Task ..|> Validator : реализует
+Project ..|> Validator : реализует
+User ..|> Notifier : реализует
+
+@enduml

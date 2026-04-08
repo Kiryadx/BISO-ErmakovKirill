@@ -1,0 +1,118 @@
+@startuml deployment
+title Диаграмма развёртывания Task Tracker
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FAFAFA
+skinparam node {
+  BackgroundColor #E8EAF6
+  BorderColor #3F51B5
+  FontStyle bold
+}
+skinparam artifact {
+  BackgroundColor #FFF3E0
+  BorderColor #E65100
+}
+skinparam database {
+  BackgroundColor #FFF9C4
+  BorderColor #F57F17
+}
+
+' Клиентская машина
+node "Клиентское устройство" <<device>> {
+  artifact "Браузер" as Browser <<chrome/firefox>> {
+    artifact "JavaScript-бандл" as JSBundle <<React SPA>>
+    artifact "LocalStorage" as Storage <<кэш>>
+  }
+  artifact "Мобильное приложение" as MobileApp <<iOS/Android>> {
+    artifact "Нативные модули" as NativeModules
+  }
+  
+  note right of Browser
+    Любое устройство пользователя:
+    ПК, ноутбук, планшет, смартфон
+  end note
+}
+
+' Веб-сервер
+node "Веб-сервер" <<Ubuntu 22.04>> {
+  artifact "Nginx" as Nginx <<reverse proxy>> {
+    artifact "SSL-сертификаты" as SSL <<TLS>>
+    artifact "Статические файлы" as Static <<HTML/CSS/JS>>
+  }
+  
+  note right of Nginx
+    Принимает входящие HTTPS-запросы
+    Раздаёт статику
+    Балансировка нагрузки
+  end note
+}
+
+' Сервер приложений
+node "Сервер приложений" <<Ubuntu 22.04>> {
+  artifact "Docker Engine" as Docker <<контейнеризация>> {
+    artifact "API-контейнер" as APIContainer <<Go binary>> {
+      artifact "REST API" as RESTAPI
+      artifact "Middleware" as APIMiddleware
+    }
+    artifact "Auth-контейнер" as AuthContainer <<Go binary>> {
+      artifact "JWT Service" as JWTService
+    }
+    artifact "Task-контейнер" as TaskContainer <<Go binary>> {
+      artifact "Business Logic" as TaskLogic
+    }
+    artifact "Notifier-контейнер" as NotifyContainer <<Go binary>> {
+      artifact "WebSocket Hub" as WSHub
+      artifact "Email Sender" as EmailSender
+    }
+  }
+  
+  APIContainer -[#blue]-> AuthContainer : gRPC
+  APIContainer -[#blue]-> TaskContainer : gRPC
+  APIContainer -[#blue]-> NotifyContainer : gRPC
+}
+
+' Сервер базы данных
+node "Сервер БД" <<Ubuntu 22.04>> {
+  database "PostgreSQL 15" as PostgreSQL {
+    artifact "Основная БД" as MainDB <<данные>>
+    artifact "Реплика" as Replica <<read-only>>
+  }
+  
+  database "Redis 7" as RedisDB <<in-memory>> {
+    artifact "Кэш сессий" as SessionCache
+    artifact "Очередь задач" as TaskQueue
+    artifact "Pub/Sub" as PubSub
+  }
+  
+  note right of PostgreSQL
+    Мастер-реплика для отказоустойчивости
+    Автоматический бэкап каждые 6 часов
+  end note
+}
+
+' Внешние сервисы
+node "Облачные сервисы" <<AWS/Google>> {
+  artifact "SMTP-сервер (SendGrid)" as smtpGateway <<email>>
+  artifact "Telegram Bot API" as telegramGateway <<http>>
+}
+
+' Связи между узлами
+Browser -[#green]-> Nginx : "HTTPS (порт 443)"
+MobileApp -[#green]-> Nginx : "HTTPS (порт 443)"
+
+Nginx -[#blue]-> APIContainer : "HTTP (порт 8080)"
+
+APIContainer -[#orange]-> PostgreSQL : "Postgres (порт 5432)"
+APIContainer -[#orange]-> RedisDB : "Redis (порт 6379)"
+
+AuthContainer -[#orange]-> PostgreSQL : "Postgres"
+AuthContainer -[#orange]-> RedisDB : "Redis"
+
+TaskContainer -[#orange]-> PostgreSQL : "Postgres"
+TaskContainer -[#orange]-> RedisDB : "Redis"
+
+NotifyContainer -[#orange]-> RedisDB : "Redis"
+NotifyContainer -[#purple]-> smtpGateway : "SMTP (порт 587)"
+NotifyContainer -[#purple]-> telegramGateway : "HTTPS (webhook)"
+
+@enduml

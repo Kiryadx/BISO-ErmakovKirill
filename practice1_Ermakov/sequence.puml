@@ -1,0 +1,96 @@
+@startuml sequence
+skinparam sequenceMessageAlign center
+
+actor "Менеджер" as Manager
+participant "Веб-интерфейс" as UI
+participant "TaskController" as Controller
+participant "AuthService" as Auth
+participant "TaskService" as TaskService
+participant "UserService" as UserService
+participant "NotifierService" as Notifier
+database "База данных" as DB
+
+Manager -> UI : Открыть проект
+activate UI
+
+UI -> Controller : GetProject(projectID)
+activate Controller
+
+Controller -> Auth : CheckPermission(userID, "MANAGE_TASKS")
+activate Auth
+Auth --> Controller : Разрешено
+deactivate Auth
+
+Controller -> DB : GetProject(projectID)
+activate DB
+DB --> Controller : Project data
+deactivate DB
+
+Controller --> UI : Отображение проекта
+deactivate Controller
+UI --> Manager : Страница проекта
+deactivate UI
+
+Manager -> UI : Нажать "Создать задачу"
+activate UI
+UI --> Manager : Форма создания задачи
+deactivate UI
+
+Manager -> UI : Заполнить форму\n(название, описание,\nдедлайн, исполнитель)
+activate UI
+UI -> Controller : CreateTask(taskData)
+activate Controller
+
+Controller -> Auth : CheckPermission(userID, "CREATE_TASK")
+activate Auth
+Auth --> Controller : Подтверждено
+deactivate Auth
+
+Controller -> UserService : GetUser(executorID)
+activate UserService
+UserService -> DB : FindUser(userID)
+activate DB
+DB --> UserService : User data
+deactivate DB
+
+alt Исполнитель найден
+    UserService --> Controller : Пользователь существует
+    deactivate UserService
+    
+    Controller -> TaskService : ValidateTask(taskData)
+    activate TaskService
+    
+    TaskService -> TaskService : Проверка полей
+    TaskService --> Controller : Валидация пройдена
+    deactivate TaskService
+    
+    Controller -> DB : SaveTask(taskData)
+    activate DB
+    DB --> Controller : Task created (with ID)
+    deactivate DB
+    
+    Controller -> Notifier : SendNotification(executorID,\n"Новая задача")
+    activate Notifier
+    Notifier --> Controller : Уведомление отправлено
+    deactivate Notifier
+    
+    Controller --> UI : Успех, ID задачи
+    deactivate Controller
+    
+    UI -> DB : GetUpdatedTasks(projectID)
+    activate DB
+    DB --> UI : Список задач
+    deactivate DB
+    
+    UI --> Manager : Обновленный список\nс новой задачей
+    deactivate UI
+
+else Исполнитель не найден
+    UserService --> Controller : Ошибка: пользователь не существует
+    deactivate UserService
+    deactivate Controller
+    UI --> Manager : Ошибка: выберите\nсуществующего исполнителя
+    deactivate UI
+end
+
+@enduml
